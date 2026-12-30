@@ -140,6 +140,8 @@ android {
             buildConfigField "boolean", "DISABLE_R8_WARNINGS", "true"
         }
         debug {
+            // Molok test build: separate package name so it can sit beside the original app without touching it
+            applicationIdSuffix ".molok.test"
             // 调试模式开关
             debuggable true
             jniDebuggable true

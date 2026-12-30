@@ -149,6 +149,8 @@ class WebhookUtils {
                 XHttp.get(requestUrl).keepJson(true)
             } else if (webParams.isNotEmpty() && (isJson || isText || webParams.startsWith("{"))) {
                 webParams = msgInfo.replaceTemplate(webParams, "", "Gson", rule?.title ?: "")
+                // Molok test build: [molok_src] [molok_body] [molok_recv] [molok_ts] [molok_sig] (signed over original text)
+                val molok = if (setting.secret.isNotEmpty() && webParams.contains("[molok_sig]")) MolokSign.sign(setting.secret, from, orgContent, msgInfo.date.time, System.currentTimeMillis() / 1000) else null
                 val bodyMsg = webParams.replace("[from]", from)
                     .replace("[content]", escapeJson(content))
                     .replace("[msg]", escapeJson(content))
@@ -163,6 +165,11 @@ class WebhookUtils {
                     }
                     .replace("[timestamp]", timestamp.toString())
                     .replace("[sign]", sign)
+                    .replace("[molok_src]", escapeJson(from))
+                    .replace("[molok_body]", escapeJson(orgContent))
+                    .replace("[molok_recv]", molok?.recv ?: "")
+                    .replace("[molok_ts]", molok?.ts ?: "")
+                    .replace("[molok_sig]", molok?.sig ?: "")
                 Log.d(TAG, "method = ${setting.method}, Url = $requestUrl, bodyMsg = $bodyMsg")
                 if (isText) {
                     when (setting.method) {
@@ -189,6 +196,7 @@ class WebhookUtils {
                     else -> XHttp.post(requestUrl).keepJson(true)
                 }
                 webParams = msgInfo.replaceTemplate(webParams, "", "", rule?.title ?: "")
+                val molokF = if (setting.secret.isNotEmpty() && webParams.contains("[molok_sig]")) MolokSign.sign(setting.secret, from, orgContent, msgInfo.date.time, System.currentTimeMillis() / 1000) else null
                 webParams.trim('&').split("&").forEach {
                     val sepIndex = it.indexOf("=")
                     if (sepIndex != -1) {
@@ -209,6 +217,11 @@ class WebhookUtils {
                                 }
                                 .replace("[timestamp]", timestamp.toString())
                                 .replace("[sign]", sign)
+                                .replace("[molok_src]", from)
+                                .replace("[molok_body]", orgContent)
+                                .replace("[molok_recv]", molokF?.recv ?: "")
+                                .replace("[molok_ts]", molokF?.ts ?: "")
+                                .replace("[molok_sig]", molokF?.sig ?: "")
                         )
                     }
                 }
